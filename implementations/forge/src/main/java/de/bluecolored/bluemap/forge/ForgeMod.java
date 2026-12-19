@@ -44,7 +44,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.Property;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -66,6 +68,8 @@ import org.apache.logging.log4j.LogManager;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -266,6 +270,22 @@ public class ForgeMod implements Server {
             blockstates.put(key, new BlockState(key, properties));
         }
         return blockstates;
+    }
+
+    @Override
+    public @Nullable Map<Key, String> getDimensionTypes() {
+        MinecraftServer server = this.serverInstance;
+        if (server == null) return null;
+
+        Map<Key, String> dimensionTypes = new HashMap<>();
+        Registry<DimensionType> registry = server.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
+        for (Map.Entry<ResourceKey<DimensionType>, DimensionType> entry : registry.entrySet()) {
+            ResourceLocation id = entry.getKey().location();
+            DimensionType.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, entry.getValue())
+                    .resultOrPartial(error -> Logger.global.logDebug("Failed to encode dimension-type '" + id + "': " + error))
+                    .ifPresent(json -> dimensionTypes.put(new Key(id.getNamespace(), id.getPath()), json.toString()));
+        }
+        return dimensionTypes;
     }
 
     @SuppressWarnings("unchecked")
