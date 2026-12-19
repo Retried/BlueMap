@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[0,)"
+loaderVersion="[43,)"
 license="MIT"
 issueTrackerURL="https://github.com/BlueMap-Minecraft/BlueMap/issues"
 
@@ -14,12 +14,12 @@ description="A 3d-map of your Minecraft worlds view-able in your browser using t
 [[dependencies.bluemap]]
     modId="forge"
     mandatory=true
-    versionRange="[${forge_version},)"
+    versionRange="[43,)"
     ordering="NONE"
     side="SERVER"
 [[dependencies.bluemap]]
     modId="minecraft"
     mandatory=true
-    versionRange="[${minecraft_version},)"
+    versionRange="[1.19.2,1.19.3)"
     ordering="NONE"
     side="SERVER"

@@ -53,7 +53,12 @@ public class HttpServer extends Server {
     }
 
     public HttpServer(String name, HttpRequestHandler requestHandler) throws IOException {
-        this(name, requestHandler, Executors.newVirtualThreadPerTaskExecutor());
+        this(name, requestHandler, Executors.newCachedThreadPool(runnable -> {
+            // no virtual threads on java 17, use (daemon) platform threads instead
+            Thread thread = new Thread(runnable, name + "-Connection");
+            thread.setDaemon(true);
+            return thread;
+        }));
     }
 
     @Override

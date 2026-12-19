@@ -147,7 +147,7 @@ public class FileHelper {
                 if (now >= endTime) return false;
 
                 // check manually at set interval, in case file-watchers don't work
-                long waitTime = Math.clamp(endTime - now, 1, checkIntervalMillis);
+                long waitTime = Math.max(1, Math.min(checkIntervalMillis, endTime - now));
 
                 if (watchService == null) {
                     //noinspection BusyWait

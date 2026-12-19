@@ -100,7 +100,7 @@ public class MapUpdateService extends Thread {
         this.regionFingerprints = new HashMap<>();
         this.watchService = map.getWorld().createRegionWatchService();
         this.verboseLog = verbose ? Logger.global::logInfo : Logger.global::logDebug;
-        this.onFullUpdate = onFullUpdate != null ? onFullUpdate : _ -> {};
+        this.onFullUpdate = onFullUpdate != null ? onFullUpdate : unused -> {};
     }
 
     @Override
@@ -108,8 +108,8 @@ public class MapUpdateService extends Thread {
         verboseLog.accept("Started watching map '" + map.getId() + "' for updates...");
 
         synchronized (this) {
-            if (!closed && fullUpdateInterval.isPositive()) {
-                Duration delay = Instant.now().until(lastFullUpdate.plus(fullUpdateInterval));
+            if (!closed && isPositive(fullUpdateInterval)) {
+                Duration delay = Duration.between(Instant.now(), lastFullUpdate.plus(fullUpdateInterval));
                 if (delay.isNegative()) delay = Duration.ZERO;
                 fullUpdateTask = BlueMap.SCHEDULER.scheduleAtFixedRate(
                         () -> BlueMap.THREAD_POOL.execute(this::fullUpdate),
@@ -117,7 +117,7 @@ public class MapUpdateService extends Thread {
                 );
             }
 
-            if (!closed && regionCheckInterval.isPositive()) {
+            if (!closed && isPositive(regionCheckInterval)) {
                 long interval = regionCheckInterval.toMillis();
                 regionCheckTask = BlueMap.SCHEDULER.scheduleWithFixedDelay(
                         () -> BlueMap.THREAD_POOL.execute(this::checkRegions),
@@ -249,6 +249,10 @@ public class MapUpdateService extends Thread {
         } catch (Exception ex) {
             Logger.global.logError("Exception while trying to close WatchService!", ex);
         }
+    }
+
+    private static boolean isPositive(Duration duration) {
+        return !duration.isNegative() && !duration.isZero();
     }
 
 }

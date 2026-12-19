@@ -16,6 +16,16 @@ create **3D**-maps of your Minecraft worlds and display them in your browser
 <br>
 <br>
 
+> [!NOTE]
+> **This fork is a backport of the latest BlueMap to Minecraft 1.19.2 / Forge 43.3.8** (e.g. for the *Valhelsia 5* modpack).
+>
+> - Only the `forge` (1.19.2) and `cli` implementations are built.
+> - All code (API, core, common and the vendored [BlueNBT](https://github.com/BlueMap-Minecraft/BlueNBT) /
+>   [BlueCommands](https://github.com/TBlueF/BlueCommands) libraries in `/libs`) is compiled for **Java 17**.
+> - The forge jar is re-obfuscated to SRG names, as Forge 1.19.2 requires.
+> - Build with JDK 25 installed: `./gradlew :forge:release` → `build/release/bluemap-*-forge.jar`
+>   (ForgeGradle downloads JDK 8 and 17 on its own if they are not installed).
+
 ## What is BlueMap
 BlueMap is a program that reads your Minecraft world files and generates not only a map, but also 3D-models of the whole surface.
 With the web-app you then can look at those in your browser and basically view the world as if you were ingame! 

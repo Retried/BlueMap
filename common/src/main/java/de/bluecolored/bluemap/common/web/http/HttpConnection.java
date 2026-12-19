@@ -79,8 +79,8 @@ public class HttpConnection implements Runnable {
         } catch (Exception e) {
             Logger.global.logDebug("Exception in HttpConnection: " + e);
         } finally {
-            try { socket.shutdownInput(); } catch (IOException _) {}
-            try { socket.shutdownOutput(); } catch (IOException _) {}
+            try { socket.shutdownInput(); } catch (IOException unused) {}
+            try { socket.shutdownOutput(); } catch (IOException unused2) {}
             try {
                 socket.close();
             } catch (IOException e) {

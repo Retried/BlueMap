@@ -40,6 +40,7 @@ curseforge-publish = { id = "io.github.themrmilchmann.curseforge-publish", versi
 forgegradle = { id = "net.minecraftforge.gradle", version = "7.0.41" }
 hangar = { id = "io.papermc.hangar-publish-plugin", version = "0.1.4" }
 jarjar = { id = "net.minecraftforge.jarjar", version = "0.2.3" }
+renamer = { id = "net.minecraftforge.renamer", version = "1.2.0" }
 loom = { id = "net.fabricmc.fabric-loom", version = "1.19-SNAPSHOT" }
 minotaur = { id = "com.modrinth.minotaur", version = "2.10.0" }
 node-gradle = { id = "com.github.node-gradle.node", version = "7.1.0" }

@@ -226,7 +226,7 @@ public class BlueMapCLI {
         );
 
         // wait until done, then shutdown if not watching
-        Thread.ofPlatform().name("BlueMap-CLI-Render").start(() -> {
+        new Thread(() -> {
             try {
                 renderManager.awaitIdle();
             } catch (InterruptedException ignore) {}
@@ -239,7 +239,7 @@ public class BlueMapCLI {
                 Runtime.getRuntime().removeShutdownHook(shutdownHook);
                 shutdown.run();
             }
-        });
+        }, "BlueMap-CLI-Render").start();
     }
 
     public void updateMarkers(BlueMapService blueMap, @Nullable String mapsToUpdate) {

@@ -346,13 +346,13 @@ public class Plugin implements ServerEventListener {
 
                 //update all (non frozen) maps
                 Duration fullUpdateInterval = coreConfig.getFullUpdateInterval();
-                if (fullUpdateInterval.isPositive()) {
+                if (!fullUpdateInterval.isNegative() && !fullUpdateInterval.isZero()) {
                     renderManager.scheduleRenderTasksNext(maps.values().stream()
                             .filter(map -> pluginState.getMapState(map).isUpdateEnabled())
                             .filter(map -> {
                                 Instant nextUpdate = pluginState.getMapState(map).getLastFullUpdate().plus(fullUpdateInterval);
-                                Duration delay = Instant.now().until(nextUpdate);
-                                return !delay.isPositive();
+                                Duration delay = Duration.between(Instant.now(), nextUpdate);
+                                return delay.isNegative() || delay.isZero();
                             })
                             .sorted(Comparator.comparing(bmMap -> bmMap.getMapSettings().getSorting()))
                             .peek(map -> pluginState.getMapState(map).setLastFullUpdate(Instant.now()))

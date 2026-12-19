@@ -75,7 +75,7 @@ public class Vector3iDeserializer implements TypeDeserializer<Vector3i> {
                 yield new Vector3i(x, y, z);
             }
 
-            case null, default -> throw new IllegalStateException("Unexpected tag-type: " + tag);
+            default -> throw new IllegalStateException("Unexpected tag-type: " + tag);
 
         };
     }
