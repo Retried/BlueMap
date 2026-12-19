@@ -28,8 +28,7 @@ There are no releases of this fork. Every push builds the jars in GitHub Actions
 
 1. Open the latest successful [CI run](https://github.com/Retried/BlueMap/actions/workflows/build.yml?query=branch%3Amaster)
    (you need to be signed in to GitHub to download artifacts).
-2. Download the **artifacts** zip at the bottom of the run and take `bluemap-*-forge.jar` (the mod) or
-   `bluemap-*-cli.jar` (the standalone tool).
+2. Download the **artifacts** zip at the bottom of the run and take `bluemap-*-forge.jar`.
 
 ### Install
 1. Put `bluemap-*-forge.jar` into the server's `mods` folder. BlueMap is server side only, players don't need it.
@@ -40,7 +39,8 @@ There are no releases of this fork. Every push builds the jars in GitHub Actions
 Keep `scan-for-mod-resources: true` (the default) so BlueMap reads the textures and models of the other mods.
 
 ### What is different from upstream BlueMap
-- Only the `forge` (Minecraft 1.19.2, Forge `[43,)`) and `cli` implementations are built.
+- Only the `forge` implementation (Minecraft 1.19.2, Forge `[43,)`) is kept; the other platforms, the command line
+  tool and the Docker image were removed.
 - All code (API, core, common and the vendored [BlueNBT](https://github.com/BlueMap-Minecraft/BlueNBT) /
   [BlueCommands](https://github.com/TBlueF/BlueCommands) libraries in `/libs`) is compiled for **Java 17**
   (Java 21+ language features were rewritten).
@@ -60,7 +60,7 @@ Needs JDK 25 (Gradle runs on it); ForgeGradle downloads JDK 8 and 17 on its own 
 ./gradlew release
 ```
 
-The jars end up in `build/release/` (`bluemap-*-forge.jar`, `bluemap-*-cli.jar`).
+The jar ends up in `build/release/bluemap-*-forge.jar`.
 
 ### Keeping up with upstream
 When merging a newer upstream BlueMap, check for Java 21+ features (pattern matching `switch`, unnamed `_`
@@ -73,8 +73,8 @@ Or just look at it from far away to get an overview.
 
 [![screenshot](https://bluecolored.de/paste/BlueMapScreenshot.jpg?2)](https://bluecolored.de/bluemap)
 
-BlueMap comes as a Spigot/Paper or Sponge Plugin, as a Fabric or Forge-Mod and you can also use BlueMap without any Server
-from the Command-Line as a standalone tool.
+Upstream BlueMap comes as a Spigot/Paper or Sponge Plugin, as a Fabric or Forge-Mod and as a standalone command line
+tool; this fork only builds the Forge mod for Minecraft 1.19.2.
 
 If installed as a Plugin/Mod, BlueMap **renders asynchronously** to your MinecraftServer-Thread. 
 This means at no time it will block your server-thread directly. 
