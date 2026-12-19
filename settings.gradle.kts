@@ -27,14 +27,8 @@ vendored("bluenbt")
 vendored("bluecommands-core")
 vendored("bluecommands-brigadier")
 
-// This fork is a backport for Minecraft 1.19.2 (Forge 43), only cli and forge are maintained
-implementation("cli")
+// This fork is a backport for Minecraft 1.19.2 (Forge 43): only the forge implementation is kept
 implementation("forge")
-//implementation("fabric")
-//implementation("neoforge")
-//implementation("paper")
-//implementation("spigot")
-//implementation("sponge")
 
 fun vendored(name: String) {
     val project = ":$name"
