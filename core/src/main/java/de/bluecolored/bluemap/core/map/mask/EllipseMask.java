@@ -78,8 +78,8 @@ public class EllipseMask implements Mask {
         ) return Tristate.TRUE;
 
         // if the closest point of the rectangle is outside then it's fully out
-        double closestX = Math.clamp(center.getX(), minX, maxX);
-        double closestZ = Math.clamp(center.getY(), minZ, maxZ);
+        double closestX = Math.max(minX, Math.min(maxX, center.getX()));
+        double closestZ = Math.max(minZ, Math.min(maxZ, center.getY()));
         if (!testXZ(closestX, closestZ)) return Tristate.FALSE;
 
         // else its on the circles border

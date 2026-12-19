@@ -55,4 +55,11 @@ public interface BlueMapConfiguration {
 
     @Nullable Map<Key, BlockState> getDefaultBlockStates();
 
+    /**
+     * Dimension-types as datapack-json, keyed by their id, provided by the server (e.g. registered by mods in code)
+     */
+    default @Nullable Map<Key, String> getDimensionTypes() {
+        return null;
+    }
+
 }

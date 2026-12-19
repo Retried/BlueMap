@@ -39,31 +39,37 @@ import de.bluecolored.bluemap.core.util.Key;
 import de.bluecolored.bluemap.core.world.BlockState;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.Property;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.TickEvent.ServerTickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.IExtensionPoint;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.network.NetworkConstants;
 import org.apache.logging.log4j.LogManager;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -80,7 +86,7 @@ public class ForgeMod implements Server {
     private final Map<UUID, Player> onlinePlayerMap;
     private final List<ForgePlayer> onlinePlayerList;
 
-    public ForgeMod(FMLJavaModLoadingContext context) {
+    public ForgeMod() {
         Logger.global.clear();
         Logger.global.put(new Log4jLogger(LogManager.getLogger(Plugin.PLUGIN_NAME)));
 
@@ -99,10 +105,10 @@ public class ForgeMod implements Server {
         MinecraftForge.EVENT_BUS.register(this.eventForwarder);
 
         //Make sure the mod being absent on the other network side does not cause the client to display the server as incompatible
-        context.registerExtensionPoint(
+        ModLoadingContext.get().registerExtensionPoint(
                 IExtensionPoint.DisplayTest.class,
                 () -> new IExtensionPoint.DisplayTest(
-                        () -> IExtensionPoint.DisplayTest.IGNORESERVERONLY,
+                        () -> NetworkConstants.IGNORESERVERONLY,
                         (a, b) -> true
                 )
         );
@@ -148,7 +154,8 @@ public class ForgeMod implements Server {
     }
 
     @SubscribeEvent
-    public void onTick(ServerTickEvent.Post evt) {
+    public void onTick(ServerTickEvent evt) {
+        if (evt.phase != TickEvent.Phase.END) return;
         try {
             updateSomePlayers();
         } catch (RuntimeException e) {
@@ -158,7 +165,7 @@ public class ForgeMod implements Server {
 
     @Override
     public String getMinecraftVersion() {
-        return SharedConstants.getCurrentVersion().id();
+        return SharedConstants.getCurrentVersion().getName();
     }
 
     @Override
@@ -185,8 +192,8 @@ public class ForgeMod implements Server {
     public Optional<ServerWorld> getServerWorld(Object world) {
 
         if (world instanceof String) {
-            Identifier identifier = Identifier.tryParse((String) world);
-            if (identifier != null) world = serverInstance.getLevel(ResourceKey.create(Registries.DIMENSION, identifier));
+            ResourceLocation identifier = ResourceLocation.tryParse((String) world);
+            if (identifier != null) world = serverInstance.getLevel(ResourceKey.create(Registry.DIMENSION_REGISTRY, identifier));
         }
 
         if (world instanceof ResourceKey) {
@@ -252,17 +259,38 @@ public class ForgeMod implements Server {
     @Override
     public Map<Key, BlockState> getDefaultBlockstates() {
         Map<Key, BlockState> blockstates = new HashMap<>();
-        for (Block block : BuiltInRegistries.BLOCK) {
-            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        for (Block block : Registry.BLOCK) {
+            ResourceLocation id = Registry.BLOCK.getKey(block);
             Key key = new Key(id.getNamespace(), id.getPath());
 
             Map<String, String> properties = new HashMap<>();
-            block.defaultBlockState().getValues().forEach(value ->
-                    properties.put(value.property().getName(), value.valueName()));
+            block.defaultBlockState().getValues().forEach((property, value) ->
+                    properties.put(property.getName(), getValueName(property, value)));
 
             blockstates.put(key, new BlockState(key, properties));
         }
         return blockstates;
+    }
+
+    @Override
+    public @Nullable Map<Key, String> getDimensionTypes() {
+        MinecraftServer server = this.serverInstance;
+        if (server == null) return null;
+
+        Map<Key, String> dimensionTypes = new HashMap<>();
+        Registry<DimensionType> registry = server.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
+        for (Map.Entry<ResourceKey<DimensionType>, DimensionType> entry : registry.entrySet()) {
+            ResourceLocation id = entry.getKey().location();
+            DimensionType.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, entry.getValue())
+                    .resultOrPartial(error -> Logger.global.logDebug("Failed to encode dimension-type '" + id + "': " + error))
+                    .ifPresent(json -> dimensionTypes.put(new Key(id.getNamespace(), id.getPath()), json.toString()));
+        }
+        return dimensionTypes;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Comparable<T>> String getValueName(Property<T> property, Comparable<?> value) {
+        return property.getName((T) value);
     }
 
     /**

@@ -355,7 +355,7 @@ public class RenderManager {
         private WorkerThread(int threadPriority) {
             this.id = RenderManager.this.nextWorkerThreadIndex.getAndIncrement();
             this.setName("BlueMap-RenderThread-" + RenderManager.this.id + "-" + this.id);
-            this.setPriority(Math.clamp(threadPriority, Thread.MIN_PRIORITY, Thread.MAX_PRIORITY));
+            this.setPriority(Math.max(Thread.MIN_PRIORITY, Math.min(Thread.MAX_PRIORITY, threadPriority)));
         }
 
         @Override

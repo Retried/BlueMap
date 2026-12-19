@@ -21,8 +21,20 @@ dependencies {
     testRuntimeOnly ( libs.findLibrary("lombok").get() )
 }
 
+// BlueNBT and BlueCommands are vendored (see /libs) to be able to compile them for Java 17
+configurations.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("de.bluecolored:bluenbt")).using(project(":bluenbt"))
+        substitute(module("de.bluecolored:bluecommands-core")).using(project(":bluecommands-core"))
+        substitute(module("de.bluecolored:bluecommands-brigadier")).using(project(":bluecommands-brigadier"))
+    }
+}
+
 tasks.withType(JavaCompile::class).configureEach {
     options.encoding = "utf-8"
+
+    // Minecraft 1.19.2 / Forge 43 runs on Java 17, so everything has to be compiled for Java 17
+    options.release = 17
 }
 
 tasks.withType(AbstractArchiveTask::class).configureEach {

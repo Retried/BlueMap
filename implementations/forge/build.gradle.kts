@@ -4,16 +4,19 @@ plugins {
     bluemap.curseforge
     alias ( libs.plugins.forgegradle )
     alias ( libs.plugins.jarjar )
+    alias ( libs.plugins.renamer )
 }
 
 val supportedMinecraftVersions = listOf(
-    "26.1", "26.1.1", "26.1.2",
-    "26.2",
-    "26.3"
+    "1.19.2"
 )
 
 val minecraftVersion = supportedMinecraftVersions.first()
-val forgeVersion = "62.0.1"
+val forgeVersion = "43.3.8"
+
+// Forge for Minecraft 1.19.2 runs with SRG names in production, so the mod-jar needs to be
+// re-obfuscated from the official (mojang) mappings to SRG. This is the MCPConfig version for 1.19.2.
+val mcpConfigVersion = "1.19.2-20220805.130853"
 
 val shadowInclude: Configuration = configurations.create("shadowInclude")
 configurations.api.get().extendsFrom(shadowInclude)
@@ -32,7 +35,6 @@ dependencies {
     }
 
     implementation ( minecraft.dependency("net.minecraftforge:forge:$minecraftVersion-$forgeVersion") )
-    annotationProcessor ( "net.minecraftforge:eventbus-validator:7.0.1" )
 
     shadowInclude ( libs.bluecommands.brigadier ) {
         exclude ( group = "com.mojang", module = "brigadier" )
@@ -41,8 +43,10 @@ dependencies {
         exclude ( group = "com.google.code.gson", module = "gson" )
     }
 
+    // bluenbt is vendored and compiled for java 17, so it is shaded instead of jar-in-jar'd
+    shadowInclude ( libs.bluenbt )
+
     "jarJar" ( libs.flow.math )
-    "jarJar" ( libs.bluenbt )
 
 }
 
@@ -52,7 +56,6 @@ tasks.shadowJar {
     // exclude jarInJar
     dependencies {
         exclude( dependency ( libs.flow.math.get() ) )
-        exclude( dependency ( libs.bluenbt.get() ) )
     }
 
     // adventure
@@ -114,9 +117,19 @@ val mergeShadowAndJarJar = tasks.register<Jar>("mergeShadowAndJarJar") {
     archiveFileName = "${project.name}-${project.version}-merged.jar"
 }
 
+renamer.mappings("net.minecraft:mappings_official:$mcpConfigVersion:map2srg@tsrg.gz")
+
+val reobfJar = renamer.classes("reobfJar", mergeShadowAndJarJar) {
+    libraries.from(configurations.compileClasspath)
+    archiveClassifier = "reobf"
+
+    // the renamer defaults to a java 8 toolchain, which is not available without toolchain-provisioning (e.g. on CI)
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+}
+
 tasks.getByName<CopyFileTask>("release") {
-    dependsOn( mergeShadowAndJarJar )
-    inputFile = mergeShadowAndJarJar.get().outputs.files.singleFile
+    dependsOn( reobfJar )
+    inputFile = reobfJar.flatMap { it.output }
 }
 
 modrinth {

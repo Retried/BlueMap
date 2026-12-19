@@ -72,7 +72,7 @@ public class Vector2iDeserializer implements TypeDeserializer<Vector2i> {
                 yield new Vector2i(x, y);
             }
 
-            case null, default -> throw new IllegalStateException("Unexpected tag-type: " + tag);
+            default -> throw new IllegalStateException("Unexpected tag-type: " + tag);
 
         };
     }

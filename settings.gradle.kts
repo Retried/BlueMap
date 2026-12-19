@@ -22,13 +22,25 @@ includeBuild("api")
 include(":core")
 include(":common")
 
+// vendored libraries, compiled for Java 17
+vendored("bluenbt")
+vendored("bluecommands-core")
+vendored("bluecommands-brigadier")
+
+// This fork is a backport for Minecraft 1.19.2 (Forge 43), only cli and forge are maintained
 implementation("cli")
-implementation("fabric")
 implementation("forge")
-implementation("neoforge")
-implementation("paper")
-implementation("spigot")
-implementation("sponge")
+//implementation("fabric")
+//implementation("neoforge")
+//implementation("paper")
+//implementation("spigot")
+//implementation("sponge")
+
+fun vendored(name: String) {
+    val project = ":$name"
+    include(project)
+    project(project).projectDir = file("libs/$name")
+}
 
 fun implementation(name: String) {
     val project = ":$name"

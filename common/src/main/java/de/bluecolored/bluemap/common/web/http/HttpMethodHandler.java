@@ -35,11 +35,14 @@ public abstract class HttpMethodHandler implements HttpRequestHandler {
     private final String allowHeader;
 
     public HttpMethodHandler(@NotNull StandardHttpMethod allowedMethod, @NotNull StandardHttpMethod @NotNull ... allowedMethods) {
+        this(toList(allowedMethod, allowedMethods));
+    }
+
+    private static List<StandardHttpMethod> toList(StandardHttpMethod allowedMethod, StandardHttpMethod... allowedMethods) {
         List<StandardHttpMethod> allowedMethodList = new ArrayList<>(allowedMethods.length + 1);
         allowedMethodList.add(allowedMethod);
         allowedMethodList.addAll(Arrays.asList(allowedMethods));
-
-        this(allowedMethodList);
+        return allowedMethodList;
     }
 
     public HttpMethodHandler(@NotNull Collection<@NotNull StandardHttpMethod> allowedMethods) {

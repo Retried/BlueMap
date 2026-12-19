@@ -111,6 +111,16 @@ public interface Server {
     @Nullable Map<Key, BlockState> getDefaultBlockstates();
 
     /**
+     * Returns a map with all dimension-types that are registered on this server, including the ones that mods
+     * register in code (and that are therefore missing in every datapack).
+     * The keys are the dimension-type-ids, the values are the dimension-types in their datapack-json format.
+     * Returns null if this information is not available.
+     */
+    default @Nullable Map<Key, String> getDimensionTypes() {
+        return null;
+    }
+
+    /**
      * Registers a ServerEventListener, every method of this interface should be called on the specified events
      */
     void registerListener(ServerEventListener listener);
