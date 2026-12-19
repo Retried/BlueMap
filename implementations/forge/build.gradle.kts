@@ -122,6 +122,9 @@ renamer.mappings("net.minecraft:mappings_official:$mcpConfigVersion:map2srg@tsrg
 val reobfJar = renamer.classes("reobfJar", mergeShadowAndJarJar) {
     libraries.from(configurations.compileClasspath)
     archiveClassifier = "reobf"
+
+    // the renamer defaults to a java 8 toolchain, which is not available without toolchain-provisioning (e.g. on CI)
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
 tasks.getByName<CopyFileTask>("release") {
