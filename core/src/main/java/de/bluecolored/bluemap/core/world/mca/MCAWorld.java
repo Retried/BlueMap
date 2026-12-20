@@ -213,6 +213,13 @@ public class MCAWorld implements World {
 
         if (dimensionSettings != null) return dimensionSettings.getType();
 
+        // dimensions that are created at runtime (e.g. by mods) are not in the world-data, but the server knows them
+        Key dimensionTypeKey = dataPack.getDimensionTypeKey(dimension);
+        if (dimensionTypeKey != null) {
+            DimensionType dimensionType = dataPack.getDimensionType(dimensionTypeKey);
+            if (dimensionType != null) return dimensionType;
+        }
+
         if (DataPack.DIMENSION_OVERWORLD.equals(dimension)) return DimensionType.OVERWORLD;
         else if (DataPack.DIMENSION_THE_NETHER.equals(dimension)) return DimensionType.NETHER;
         else if (DataPack.DIMENSION_THE_END.equals(dimension)) return DimensionType.END;

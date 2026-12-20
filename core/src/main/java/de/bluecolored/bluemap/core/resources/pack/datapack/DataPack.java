@@ -44,6 +44,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 public class DataPack extends Pack {
@@ -59,6 +61,7 @@ public class DataPack extends Pack {
 
     private final ResourcePool<DimensionType> dimensionTypes = new ResourcePool<>();
     private final ResourcePool<Biome> biomes = new ResourcePool<>();
+    private final Map<Key, Key> dimensions = new ConcurrentHashMap<>();
 
     private final DefaultBlockstatesConfig defaultBlockstatesConfig = new DefaultBlockstatesConfig();
 
@@ -124,6 +127,25 @@ public class DataPack extends Pack {
 
         try (Stream<Path> namespaces = list(root.resolve("data"))) {
             namespaces
+                    .map(path -> path.resolve("dimension"))
+                    .filter(Files::isDirectory)
+                    .flatMap(DataPack::walk)
+                    .filter(path -> path.getFileName().toString().endsWith(".json"))
+                    .filter(Files::isRegularFile)
+                    .forEach(file -> {
+                        Key dimension = new ResourcePath<>(root.relativize(file), 1, 3);
+                        try (BufferedReader reader = Files.newBufferedReader(file)) {
+                            DimensionData data = ResourcesGson.INSTANCE.fromJson(reader, DimensionData.class);
+                            if (data != null && data.type != null)
+                                dimensions.putIfAbsent(dimension, Key.parse(data.type, Key.MINECRAFT_NAMESPACE));
+                        } catch (Exception ex) {
+                            Logger.global.logDebug("Failed to parse dimension '" + dimension + "': " + ex);
+                        }
+                    });
+        }
+
+        try (Stream<Path> namespaces = list(root.resolve("data"))) {
+            namespaces
                     .map(path -> path.resolve("defaultBlockstates.json"))
                     .filter(Files::isRegularFile)
                     .forEach(file -> {
@@ -149,6 +171,13 @@ public class DataPack extends Pack {
         return dimensionTypes.get(dimensionTypeId);
     }
 
+    /**
+     * The dimension-type of a dimension, as the dimension's datapack-file ("data/ns/dimension/name.json") says.
+     */
+    public @Nullable Key getDimensionTypeKey(Key dimension) {
+        return dimensions.get(dimension);
+    }
+
     public @Nullable Biome getBiome(Key biomeId) {
         return biomes.get(biomeId);
     }
@@ -159,6 +188,11 @@ public class DataPack extends Pack {
 
     public @Nullable BlockState getDefaultBlockState(Key blockId) {
         return defaultBlockstatesConfig.get(blockId);
+    }
+
+    @SuppressWarnings("unused")
+    private static class DimensionData {
+        private @Nullable String type;
     }
 
 }

@@ -37,6 +37,7 @@ import de.bluecolored.bluemap.core.logger.Logger;
 import de.bluecolored.bluemap.core.util.Caches;
 import de.bluecolored.bluemap.core.util.Key;
 import de.bluecolored.bluemap.core.world.BlockState;
+import de.bluecolored.bluemap.core.world.biome.GrassColorModifier;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Registry;
@@ -47,6 +48,9 @@ import net.minecraft.world.level.block.state.properties.Property;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSpecialEffects;
+import com.google.gson.JsonObject;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -273,19 +277,67 @@ public class ForgeMod implements Server {
     }
 
     @Override
-    public @Nullable Map<Key, String> getDimensionTypes() {
+    public @Nullable Map<String, String> getServerData() {
         MinecraftServer server = this.serverInstance;
         if (server == null) return null;
 
-        Map<Key, String> dimensionTypes = new HashMap<>();
-        Registry<DimensionType> registry = server.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
-        for (Map.Entry<ResourceKey<DimensionType>, DimensionType> entry : registry.entrySet()) {
+        Map<String, String> files = new HashMap<>();
+
+        // dimension-types: mods like Blue Skies register them in code, so no datapack has them
+        Registry<DimensionType> dimensionTypes = server.registryAccess().registryOrThrow(Registry.DIMENSION_TYPE_REGISTRY);
+        for (Map.Entry<ResourceKey<DimensionType>, DimensionType> entry : dimensionTypes.entrySet()) {
             ResourceLocation id = entry.getKey().location();
             DimensionType.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, entry.getValue())
                     .resultOrPartial(error -> Logger.global.logDebug("Failed to encode dimension-type '" + id + "': " + error))
-                    .ifPresent(json -> dimensionTypes.put(new Key(id.getNamespace(), id.getPath()), json.toString()));
+                    .ifPresent(json -> files.put(dataPath(id, "dimension_type"), json.toString()));
         }
-        return dimensionTypes;
+
+        // biomes: mods like Twilight Forest register them in code, BlueMap needs their climate and colors
+        Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY);
+        for (Map.Entry<ResourceKey<Biome>, Biome> entry : biomes.entrySet()) {
+            ResourceLocation id = entry.getKey().location();
+            try {
+                files.put(dataPath(id, "worldgen/biome"), encodeBiome(entry.getValue()).toString());
+            } catch (RuntimeException ex) {
+                Logger.global.logDebug("Failed to encode biome '" + id + "': " + ex);
+            }
+        }
+
+        // dimensions: some (like ae2:spatial_storage) are created at runtime and are missing in the world-data
+        for (ServerLevel level : server.getAllLevels()) {
+            ResourceLocation id = level.dimension().location();
+            JsonObject json = new JsonObject();
+            json.addProperty("type", level.dimensionTypeId().location().toString());
+            files.put(dataPath(id, "dimension"), json.toString());
+        }
+
+        return files;
+    }
+
+    private static String dataPath(ResourceLocation id, String folder) {
+        return "data/" + id.getNamespace() + "/" + folder + "/" + id.getPath() + ".json";
+    }
+
+    /**
+     * Only what BlueMap reads from a biome: its climate and colors
+     */
+    private static JsonObject encodeBiome(Biome biome) {
+        JsonObject json = new JsonObject();
+        json.addProperty("temperature", biome.getBaseTemperature());
+        json.addProperty("downfall", biome.getDownfall());
+
+        BiomeSpecialEffects specialEffects = biome.getSpecialEffects();
+        JsonObject effects = new JsonObject();
+        effects.addProperty("water_color", specialEffects.getWaterColor());
+        specialEffects.getFoliageColorOverride().ifPresent(color -> effects.addProperty("foliage_color", color));
+        specialEffects.getGrassColorOverride().ifPresent(color -> effects.addProperty("grass_color", color));
+        // mods can add their own modifiers, BlueMap only knows (and draws) the vanilla ones
+        String grassColorModifier = specialEffects.getGrassColorModifier().getSerializedName();
+        if (GrassColorModifier.REGISTRY.get(Key.parse(grassColorModifier, Key.MINECRAFT_NAMESPACE)) != null)
+            effects.addProperty("grass_color_modifier", grassColorModifier);
+        json.add("effects", effects);
+
+        return json;
     }
 
     @SuppressWarnings("unchecked")

@@ -384,8 +384,8 @@ public class BlueMapService implements Closeable {
         Path defaultBlockstatesPack = updateDefaultBlockstatesPack();
         if (defaultBlockstatesPack != null) packRoots.add(defaultBlockstatesPack);
 
-        Path dimensionTypesPack = updateDimensionTypesPack();
-        if (dimensionTypesPack != null) packRoots.add(dimensionTypesPack);
+        Path serverDataPack = updateServerDataPack();
+        if (serverDataPack != null) packRoots.add(serverDataPack);
 
         packRoots.add(updateResourceExtensionsPack());
 
@@ -476,24 +476,32 @@ public class BlueMapService implements Closeable {
     }
 
     /**
-     * Writes the dimension-types the server knows (including the ones mods register in code) into a datapack,
-     * so worlds of modded dimensions get their real dimension-type instead of a fallback.
+     * Writes what the server has registered (dimension-types, biomes and dimensions, including the ones mods register
+     * in code) into a datapack, so modded worlds get their real dimension-types and biome-colors instead of fallbacks.
      */
-    private synchronized @Nullable Path updateDimensionTypesPack() throws ConfigurationException {
-        Path dimensionTypesFile = config.getCoreConfig().getData().resolve("dimensionTypes.zip");
-        Map<Key, String> dimensionTypes = config.getDimensionTypes();
+    private synchronized @Nullable Path updateServerDataPack() throws ConfigurationException {
+        Path dataFolder = config.getCoreConfig().getData();
+        Path serverDataFile = dataFolder.resolve("serverData.zip");
+        Map<String, String> serverData = config.getServerData();
 
-        if (dimensionTypes != null) {
+        try {
+            // replaced by serverData.zip
+            Files.deleteIfExists(dataFolder.resolve("dimensionTypes.zip"));
+        } catch (IOException ex) {
+            Logger.global.logDebug("Failed to delete old dimensionTypes.zip: " + ex);
+        }
+
+        if (serverData != null) {
             try {
-                Files.deleteIfExists(dimensionTypesFile);
-                FileHelper.createDirectories(dimensionTypesFile.getParent());
+                Files.deleteIfExists(serverDataFile);
+                FileHelper.createDirectories(serverDataFile.getParent());
 
                 try (
-                        ZipOutputStream zipOut = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(dimensionTypesFile)));
+                        ZipOutputStream zipOut = new ZipOutputStream(new BufferedOutputStream(Files.newOutputStream(serverDataFile)));
                         Writer writer = new OutputStreamWriter(zipOut, StandardCharsets.UTF_8)
                 ) {
-                    for (Map.Entry<Key, String> entry : dimensionTypes.entrySet()) {
-                        zipOut.putNextEntry(new ZipEntry("data/" + entry.getKey().getNamespace() + "/dimension_type/" + entry.getKey().getValue() + ".json"));
+                    for (Map.Entry<String, String> entry : serverData.entrySet()) {
+                        zipOut.putNextEntry(new ZipEntry(entry.getKey()));
                         writer.write(entry.getValue());
                         writer.flush();
                         zipOut.closeEntry();
@@ -501,13 +509,13 @@ public class BlueMapService implements Closeable {
                 }
             } catch (IOException ex) {
                 throw new ConfigurationException(
-                        "Failed to create dimensionTypes.zip!\n" +
+                        "Failed to create serverData.zip!\n" +
                                 "Does BlueMap have sufficient write permissions?",
                         ex);
             }
         }
 
-        return Files.exists(dimensionTypesFile) ? dimensionTypesFile : null;
+        return Files.exists(serverDataFile) ? serverDataFile : null;
     }
 
     public BlueMapConfiguration getConfig() {
