@@ -26,6 +26,9 @@ package de.bluecolored.bluemap.core.resources.pack.resourcepack.atlas;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
@@ -62,8 +65,22 @@ public class Source {
     protected @Nullable Texture loadTexture(Key key, Path file) throws IOException {
         BufferedImage image = loadImage(file);
         if (image == null) return null;
-        AnimationMeta animation = loadAnimation(file);
+        JsonObject meta = loadMeta(file);
+        image = FusionTextures.unconnectedTile(image, meta);
+        AnimationMeta animation = meta != null ? ResourcesGson.INSTANCE.fromJson(meta, AnimationMeta.class) : null;
         return Texture.from(key, image, animation);
+    }
+
+    protected @Nullable JsonObject loadMeta(Path imageFile) throws IOException {
+        Path metaFile = imageFile.resolveSibling(imageFile.getFileName() + ".mcmeta");
+        if (!Files.exists(metaFile)) return null;
+        try (Reader in = Files.newBufferedReader(metaFile, StandardCharsets.UTF_8)) {
+            JsonElement element = JsonParser.parseReader(in);
+            return element.isJsonObject() ? element.getAsJsonObject() : null;
+        } catch (JsonParseException ex) {
+            Logger.global.logDebug("Failed to parse texture-meta '" + metaFile + "': " + ex);
+            return null;
+        }
     }
 
     protected @Nullable BufferedImage loadImage(Path imageFile) throws IOException {
