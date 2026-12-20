@@ -56,9 +56,9 @@ public interface BlueMapConfiguration {
     @Nullable Map<Key, BlockState> getDefaultBlockStates();
 
     /**
-     * Dimension-types as datapack-json, keyed by their id, provided by the server (e.g. registered by mods in code)
+     * Datapack-files (path to json) provided by the server, e.g. dimension-types and biomes registered by mods in code
      */
-    default @Nullable Map<Key, String> getDimensionTypes() {
+    default @Nullable Map<String, String> getServerData() {
         return null;
     }
 

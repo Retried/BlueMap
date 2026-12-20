@@ -51,7 +51,12 @@ public interface GrassColorModifier extends Keyed, ColorModifier {
     Registry<GrassColorModifier> REGISTRY = new Registry<>(
             NONE,
             DARK_FOREST,
-            SWAMP
+            SWAMP,
+            TwilightForestGrassColors.SWAMP,
+            TwilightForestGrassColors.DARK_FOREST,
+            TwilightForestGrassColors.DARK_FOREST_CENTER,
+            TwilightForestGrassColors.SPOOKY_FOREST,
+            TwilightForestGrassColors.ENCHANTED_FOREST
     );
 
     @RequiredArgsConstructor

@@ -71,7 +71,7 @@ public class BlueMapConfigManager implements BlueMapConfiguration {
     private final @Nullable String minecraftVersion;
     private final @Nullable Path modsFolder;
     private final @Nullable Map<Key, BlockState> defaultBlockStates;
-    private final @Nullable Map<Key, String> dimensionTypes;
+    private final @Nullable Map<String, String> serverData;
 
     @Builder
     private BlueMapConfigManager(
@@ -86,7 +86,7 @@ public class BlueMapConfigManager implements BlueMapConfiguration {
             @Nullable Path packsFolder,
             @Nullable Path modsFolder,
             @Nullable Map<Key, BlockState> defaultBlockStates,
-            @Nullable Map<Key, String> dimensionTypes
+            @Nullable Map<String, String> serverData
     ) throws ConfigurationException {
         // set defaults
         if (defaultDataFolder == null) defaultDataFolder = Path.of("bluemap");
@@ -109,7 +109,7 @@ public class BlueMapConfigManager implements BlueMapConfiguration {
         this.minecraftVersion = minecraftVersion;
         this.modsFolder = modsFolder;
         this.defaultBlockStates = defaultBlockStates;
-        this.dimensionTypes = dimensionTypes;
+        this.serverData = serverData;
     }
 
     private CoreConfig loadCoreConfig(Path defaultDataFolder, boolean useMetricsConfig, boolean isCli) throws ConfigurationException {

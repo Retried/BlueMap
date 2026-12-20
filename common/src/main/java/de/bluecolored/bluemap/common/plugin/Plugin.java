@@ -148,7 +148,7 @@ public class Plugin implements ServerEventListener {
                         .packsFolder(packsFolder)
                         .modsFolder(serverInterface.getModsFolder().orElse(null))
                         .defaultBlockStates(serverInterface.getDefaultBlockstates())
-                        .dimensionTypes(serverInterface.getDimensionTypes())
+                        .serverData(serverInterface.getServerData())
                         .useMetricsConfig(serverInterface.isMetricsEnabled() == Tristate.UNDEFINED)
                         .autoConfigWorlds(serverInterface.getLoadedServerWorlds())
                         .build();
