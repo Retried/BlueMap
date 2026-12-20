@@ -56,3 +56,32 @@ jobs:
         with:
           name: artifacts
           path: build/release/*
+
+  release:
+    name: "Release"
+    # every push to master becomes a GitHub release with the Forge jar
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: artifacts
+          path: release
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls release/*-forge.jar | head -1)
+          VERSION=$(basename "$JAR" | sed -e 's/^bluemap-//' -e 's/-forge\.jar$//')
+          gh release create "bluemap-$VERSION" "$JAR" \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "BlueMap $VERSION for Forge 1.19.2" \
+            --notes "BlueMap backported to Minecraft 1.19.2 / Forge 43.3.8 (Java 17), built from ${{ github.sha }}.
+
+          Put the jar into the mods folder of the server. Changes: see the commits since the previous release." \
+            --latest

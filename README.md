@@ -24,11 +24,9 @@ create **3D**-maps of your Minecraft worlds and display them in your browser
 ## Backport to Minecraft 1.19.2
 
 ### Download
-There are no releases of this fork. Every push builds the jars in GitHub Actions:
-
-1. Open the latest successful [CI run](https://github.com/Retried/BlueMap/actions/workflows/build.yml?query=branch%3Amaster)
-   (you need to be signed in to GitHub to download artifacts).
-2. Download the **artifacts** zip at the bottom of the run and take `bluemap-*-forge.jar`.
+Every change on `master` is published as a release: download `bluemap-*-forge.jar` from the
+[latest release](https://github.com/Retried/BlueMap/releases/latest). The add-on for FramedBlocks and Create is
+released in [Retried/fb-bluemap-compat](https://github.com/Retried/fb-bluemap-compat/releases/latest).
 
 ### Install
 1. Put `bluemap-*-forge.jar` into the server's `mods` folder. BlueMap is server side only, players don't need it.
